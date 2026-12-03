@@ -6,662 +6,250 @@
 <meta name="theme-color" content="#06121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Reef Light</title>
-<style>
-  :root {
-    --bg: #06121f;
-    --panel: #0d1f33;
-    --panel-2: #12283f;
-    --line: #1d3a57;
-    --text: #e6f0fa;
-    --muted: #8aa4bd;
-    --accent: #3fa9f5;
-    --ok: #2ecc8f;
-    --warn: #f5b041;
-    --bad: #ef5a5a;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-tap-highlight-color: transparent; }
-  body { padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
-  main { max-width: 560px; margin: 0 auto; padding: 0 14px; }
-
-  header { position: sticky; top: 0; z-index: 5; background: rgba(6,18,31,.92);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line); }
-  .bar { max-width: 560px; margin: 0 auto; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
-  .bar h1 { font-size: 17px; margin: 0; flex: 1; letter-spacing: .2px; }
-  .status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
-  .dot.ok { background: var(--ok); }
-  .dot.busy { background: var(--warn); }
-
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px; margin-top: 14px; }
-  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
-    margin: 0 0 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  section h2 .sp { flex: 1; }
-  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
-
-  button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
-    border-radius: 10px; padding: 11px 12px; min-height: 44px; cursor: pointer; touch-action: manipulation; }
-  button:active { transform: scale(.98); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #031423; font-weight: 600; }
-  button.danger { border-color: #5a2a2a; color: #ffb3b3; }
-  button.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  button:disabled { opacity: .45; }
-  .small { min-height: 34px; padding: 6px 10px; font-size: 13px; }
-
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .row > * { flex: 1; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-
-  .ch { display: grid; grid-template-columns: 14px 92px 1fr 46px; align-items: center; gap: 10px; padding: 6px 0; }
-  .ch .sw { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
-  .ch label { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
-  input[type=range] { width: 100%; height: 32px; background: transparent; -webkit-appearance: none; appearance: none; }
-  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
-    background: var(--text); margin-top: -9px; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
-  input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
-  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--text); border: 0; }
-
-  .meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
-  .meter > div { height: 100%; width: 0; background: var(--ok); transition: width .15s; }
-  .meter.over > div { background: var(--warn); }
-  .pw { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 10px; }
-
-  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-  input[type=time], select, input[type=text], input[type=number] { font: inherit; color: var(--text);
-    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px; width: 100%; }
-
-  details summary { cursor: pointer; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
-  #log { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: #020a13; border: 1px solid var(--line);
-    border-radius: 10px; padding: 8px; height: 160px; overflow: auto; white-space: pre-wrap; margin-top: 10px; color: #9fc3e6; }
-  .warnbox { background: #2a1d07; border: 1px solid #5c4210; color: #ffd796; border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 14px; }
-  .hidden { display: none !important; }
-  .msg { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 14px; background: var(--panel-2);
-    border: 1px solid var(--line); color: var(--text); }
-  .msg.busy { border-color: #5c4210; background: #231a08; color: #ffd796; }
-  .msg.ok { border-color: #1c5a40; background: #0a2419; color: #9ff0c9; }
-  .msg.err { border-color: #6b2626; background: #2a0d0d; color: #ffb3b3; }
-  .msg small { display: block; margin-top: 4px; opacity: .85; }
-  .scene { display: flex; gap: 6px; }
-  .scene button:first-child { flex: 1; text-align: left; }
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <header>
   <div class="bar">
     <h1>Reef Light</h1>
     <div class="status"><span id="dot" class="dot"></span><span id="statusText">Not connected</span></div>
+    <button id="btnConnect" class="primary">Connect</button>
   </div>
+  <div id="msgbar"></div>
 </header>
 
 <main>
   <div id="noBt" class="warnbox hidden">
     This browser can't use Bluetooth. On iPhone open this page in <b>Bluefy</b>; on a PC or Android use <b>Chrome</b> or <b>Edge</b>.
-    The page must be opened over <b>https://</b> (or http://localhost).
   </div>
 
-  <section>
-    <h2>Light</h2>
-    <div class="row">
-      <button id="btnConnect" class="primary">Connect</button>
-      <button id="btnDisconnect" disabled>Disconnect</button>
-    </div>
-    <div id="connMsg" class="msg">Close the WEEK AQUA app first: the light only accepts one connection.</div>
-    <p class="hint" id="devInfo"></p>
-    <p class="hint" id="diag">Checking Bluetooth…</p>
-    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px">
-      <input type="checkbox" id="showAll"> Show all Bluetooth devices when connecting (if the light isn't listed)
-    </label>
-  </section>
-
-  <section>
-    <h2>Quick</h2>
-    <div class="row">
-      <button id="btnOn">On (last colours)</button>
-      <button id="btnOff" class="danger">Off</button>
-    </div>
-  </section>
-
-  <section>
-    <h2>Presets</h2>
-    <div class="grid" id="presets"></div>
-    <h2 style="margin-top:14px">Effects</h2>
-    <div class="grid" id="effects"></div>
-  </section>
-
-  <section>
-    <h2>Channels <span class="sp"></span><button class="small" id="btnLive">Live: on</button></h2>
-    <div class="ch" style="grid-template-columns: 14px 92px 1fr 46px">
-      <span></span><label><b>Master</b></label>
-      <input type="range" id="master" min="0" max="100" step="1" value="100">
-      <output id="masterOut">100%</output>
-    </div>
-    <div id="channels"></div>
-    <div class="pw"><span>Total power</span><span id="pwText">0%</span></div>
-    <div class="meter" id="pwMeter"><div></div></div>
-    <p class="hint" id="pwHint">Like the official app, total power is capped at 100%. Above that, all channels are scaled down together.</p>
-    <div class="row" style="margin-top:10px">
-      <button id="btnSend">Send colours</button>
-    </div>
-  </section>
-
-  <section>
-    <h2>My scenes</h2>
-    <div class="row">
-      <input type="text" id="sceneName" placeholder="Scene name" style="flex:2">
-      <button id="btnSaveScene">Save</button>
-    </div>
-    <div id="scenes" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
-  </section>
-
-  <section>
-    <h2>Fan</h2>
-    <div class="ch">
-      <span></span><label>Fan speed</label>
-      <input type="range" id="fan" min="0" max="100" step="1" value="100">
-      <output id="fanOut">100%</output>
-    </div>
-  </section>
-
-  <section>
-    <h2>Daily schedule</h2>
-    <div class="row">
-      <label class="field">On at<input type="time" id="onTime" value="00:00" step="300"></label>
-      <label class="field">Off at<input type="time" id="offTime" value="00:00" step="300"></label>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <label class="field">Sunrise / sunset ramp
-        <select id="ramp">
-          <option value="0">None</option>
-          <option value="1">Step 1 (≈30 min)</option>
-          <option value="2">Step 2 (≈1 h)</option>
-          <option value="3">Step 3 (≈1.5 h)</option>
-          <option value="4">Step 4 (≈2 h)</option>
-          <option value="5">Step 5 (≈2.5 h)</option>
-        </select>
-      </label>
-    </div>
-    <p class="hint">On = Off means on all day (00:00–24:00). The light keeps the schedule itself, so the phone can be closed. If the light seems to ignore colour changes, check you're inside the on window.</p>
-    <div class="row" style="margin-top:10px">
-      <button id="btnAllDay">All day</button>
-      <button id="btnSchedule" class="primary">Send schedule</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button id="btnClock">Sync clock to this phone</button>
-    </div>
-  </section>
-
-  <section>
-    <details>
-      <summary>Advanced / testing</summary>
-      <div class="row" style="margin-top:12px">
-        <label class="field">Gap between commands (ms)<input type="number" id="gap" min="100" max="2000" step="50" value="500"></label>
-        <label class="field">Light family<input type="text" id="family" value="5748 (assumed)" readonly></label>
-      </div>
-      <p class="hint">Channel check: lights one channel at a time at 20% so you can confirm the order.</p>
-      <div class="row"><button id="btnTest">Test channel order</button><button id="btnStop">Stop test</button></div>
+  <!-- ===================== LIGHT ===================== -->
+  <div class="tab on" id="tab-light">
+    <section>
+      <h2>Mode</h2>
+      <div class="mode"><span>Light is running:</span><span id="modePill" class="pill">Manual</span></div>
       <div class="row" style="margin-top:10px">
-        <input type="text" id="raw" placeholder="Raw hex, e.g. FD F1 55 55 55 55 55 55 55 55 55 55" style="flex:3">
-        <button id="btnRaw">Send</button>
+        <button id="btnManual">Manual control</button>
+        <button id="btnRunTimeline">Run day/night timeline</button>
       </div>
-      <div id="log"></div>
-      <div class="row" style="margin-top:8px"><button class="small" id="btnClearLog">Clear log</button></div>
-    </details>
-  </section>
+      <p class="hint" id="modeHint"></p>
+    </section>
+
+    <section>
+      <h2>Quick</h2>
+      <div class="row">
+        <button id="btnOn">On</button>
+        <button id="btnOff" class="danger">Off</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Channels <span class="sp"></span><button class="small" id="btnLive">Live: on</button></h2>
+      <div class="ch"><span></span><label><b>Master</b></label>
+        <input type="range" id="master" min="0" max="100" step="1"><output id="masterOut"></output></div>
+      <div id="channels"></div>
+      <div class="pw"><span>Total power</span><span id="pwText">0%</span></div>
+      <div class="meter" id="pwMeter"><div></div></div>
+      <p class="hint">Total power is capped at 100%, like the official app. Above that, all channels are scaled down together.</p>
+      <div class="row" style="margin-top:10px"><button id="btnSend">Send colours</button></div>
+    </section>
+
+    <section>
+      <h2>My scenes</h2>
+      <div class="row">
+        <input type="text" id="sceneName" placeholder="Name for current colours" style="flex:2">
+        <button id="btnSaveScene">Save</button>
+      </div>
+      <div id="scenes" class="list" style="margin-top:10px"></div>
+    </section>
+
+    <section>
+      <h2>Fan</h2>
+      <div class="ch"><span></span><label>Fan speed</label>
+        <input type="range" id="fan" min="0" max="100" step="1"><output id="fanOut"></output></div>
+    </section>
+  </div>
+
+  <!-- ===================== PRESETS ===================== -->
+  <div class="tab" id="tab-presets">
+    <section>
+      <h2>Presets</h2>
+      <p class="hint" style="margin-top:0">Tap to apply. The bar under each name shows its channel mix.</p>
+      <div id="presetGroups"></div>
+    </section>
+  </div>
+
+  <!-- ===================== EFFECTS ===================== -->
+  <div class="tab" id="tab-effects">
+    <div id="nowPlaying" class="msg busy hidden"></div>
+    <section>
+      <h2>Live effects</h2>
+      <p class="hint" style="margin-top:0">These run from this page, so keep it open and the screen on. Built on your current colours.</p>
+      <div id="liveFx" class="list" style="margin-top:10px"></div>
+    </section>
+    <section>
+      <h2>Built into the light</h2>
+      <p class="hint" style="margin-top:0">These run on the light itself; the page can be closed.</p>
+      <div id="lightFx" class="grid" style="margin-top:10px"></div>
+    </section>
+    <section>
+      <h2>My effects <span class="sp"></span><button class="small" id="btnNewFx">+ New</button></h2>
+      <div id="customList" class="list"></div>
+      <div id="fxEditor" class="hidden" style="margin-top:12px">
+        <div class="row">
+          <label class="field" style="flex:2">Name<input type="text" id="fxName" placeholder="My effect"></label>
+          <label class="check" style="flex:1;align-self:end;min-height:44px"><input type="checkbox" id="fxLoop" checked> Loop</label>
+        </div>
+        <h3>Steps</h3>
+        <div id="fxKeys" class="list"></div>
+        <div class="row" style="margin-top:8px"><button id="btnAddKey">+ Add step</button></div>
+        <p class="hint" id="fxLen"></p>
+        <div class="row" style="margin-top:8px">
+          <button id="btnFxPreview">Preview</button>
+          <button id="btnFxSave" class="primary">Save</button>
+          <button id="btnFxCancel">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== SCHEDULE ===================== -->
+  <div class="tab" id="tab-schedule">
+    <section>
+      <h2>Day / night timeline</h2>
+      <svg id="graph" class="graph" role="img" aria-label="24-hour light chart"></svg>
+      <p class="hint" id="nowStep"></p>
+      <div class="row" style="margin-top:10px">
+        <label class="field" style="flex:2">Start from a template
+          <select id="template"></select></label>
+        <button id="btnTemplate" style="align-self:end">Use</button>
+      </div>
+      <details style="margin-top:10px">
+        <summary>Follow the real sunrise & sunset</summary>
+        <div class="row" style="margin-top:10px">
+          <label class="field">Latitude<input type="number" id="lat" step="0.01" placeholder="-36.85"></label>
+          <label class="field">Longitude<input type="number" id="lon" step="0.01" placeholder="174.76"></label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label class="field">Shift the day
+            <select id="sunOffset">
+              <option value="-120">2 h earlier</option><option value="-60">1 h earlier</option>
+              <option value="0">No shift</option><option value="60">1 h later</option>
+              <option value="120">2 h later</option><option value="180">3 h later</option>
+            </select></label>
+          <label class="field">Peak scene<select id="sunPeak"></select></label>
+        </div>
+        <p class="hint" id="sunInfo"></p>
+        <div class="row" style="margin-top:8px">
+          <button id="btnLocate">Use my location</button>
+          <button id="btnSunTemplate">Build timeline</button>
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <h2>Steps <span class="sp"></span><span id="slotCount" class="pill">0 / 12</span></h2>
+      <p class="hint" style="margin-top:0">Each step holds from its time until the next one. Tick 🌙 to scale a step with the moon phase.</p>
+      <div id="steps" class="list" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button id="btnAddStep">+ Add step</button></div>
+    </section>
+
+    <section>
+      <h2>Options</h2>
+      <div class="ch"><span></span><label>Overall</label>
+        <input type="range" id="schedIntensity" min="10" max="100" step="1"><output id="schedIntensityOut"></output></div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="moonPhase"> Moonlight follows the moon phase</label>
+      <p class="hint" id="moonInfo"></p>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="acclOn"> Acclimation: build up slowly (new corals)</label>
+      <div id="acclBox" class="row" style="margin-top:8px">
+        <label class="field">Start at
+          <select id="acclFrom"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option></select></label>
+        <label class="field">Reach 100% over
+          <select id="acclDays"><option value="14">2 weeks</option><option value="21">3 weeks</option><option value="30">30 days</option><option value="45">45 days</option><option value="60">60 days</option></select></label>
+      </div>
+      <p class="hint" id="acclInfo"></p>
+    </section>
+
+    <section>
+      <h2>Send to light</h2>
+      <p class="hint" style="margin-top:0" id="uploadInfo"></p>
+      <div class="row" style="margin-top:8px">
+        <button id="btnPreviewNow">Preview "now" step</button>
+        <button id="btnUpload" class="primary">Upload & run</button>
+      </div>
+      <div class="progress hidden" id="uploadProg"><div></div></div>
+      <p class="hint">The light keeps this timeline and runs it by itself. Test once whether it fades between steps or switches instantly; if it switches, add in-between steps.</p>
+    </section>
+
+    <section>
+      <h2>Simple on / off</h2>
+      <p class="hint" style="margin-top:0">Used in manual mode: the light shows your manual colours only inside this window.</p>
+      <div class="row" style="margin-top:8px">
+        <label class="field">On at<input type="time" id="onTime" step="300"></label>
+        <label class="field">Off at<input type="time" id="offTime" step="300"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="field">Sunrise / sunset ramp
+          <select id="ramp">
+            <option value="0">None</option><option value="1">Step 1 (≈30 min)</option><option value="2">Step 2 (≈1 h)</option>
+            <option value="3">Step 3 (≈1.5 h)</option><option value="4">Step 4 (≈2 h)</option><option value="5">Step 5 (≈2.5 h)</option>
+          </select></label>
+      </div>
+      <p class="hint">On = Off means all day.</p>
+      <div class="row" style="margin-top:8px">
+        <button id="btnAllDay">All day</button>
+        <button id="btnSimpleSend">Send on/off times</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== MORE ===================== -->
+  <div class="tab" id="tab-more">
+    <section>
+      <h2>Connection</h2>
+      <div class="row"><button id="btnDisconnect">Disconnect</button><button id="btnClock">Sync clock</button></div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="showAll"> Show all Bluetooth devices when connecting</label>
+      <p class="hint" id="devInfo"></p>
+      <p class="hint" id="diag">Checking Bluetooth…</p>
+    </section>
+    <section>
+      <h2>Backup</h2>
+      <p class="hint" style="margin-top:0">Your scenes, effects and timeline are saved on this phone only. Copy them out to keep them safe or move to another device.</p>
+      <div class="row" style="margin-top:8px"><button id="btnExport">Show backup</button><button id="btnImport">Restore</button></div>
+      <textarea id="backup" class="hidden" style="margin-top:8px" placeholder="Paste a backup here, then tap Restore"></textarea>
+      <div class="row hidden" id="backupActions" style="margin-top:8px"><button id="btnCopy">Copy</button></div>
+    </section>
+    <section>
+      <details>
+        <summary>Testing & advanced</summary>
+        <div class="row" style="margin-top:12px">
+          <label class="field">Gap between commands (ms)<input type="number" id="gap" min="100" max="2000" step="50"></label>
+          <label class="field">Light family<input type="text" id="family" value="5748 (assumed)" readonly></label>
+        </div>
+        <p class="hint">Channel check: lights one channel at a time at 20% so you can confirm the order.</p>
+        <div class="row"><button id="btnTest">Test channel order</button><button id="btnStop">Stop test</button></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="raw" placeholder="Raw hex, e.g. FD F1" style="flex:3">
+          <button id="btnRaw">Send</button>
+        </div>
+        <div id="log"></div>
+        <div class="row" style="margin-top:8px"><button class="small" id="btnClearLog">Clear log</button>
+          <button class="small danger" id="btnReset">Reset all settings</button></div>
+      </details>
+    </section>
+  </div>
 </main>
 
-<script>
-"use strict";
-/* ===== Protocol: WEEK AQUA family 5748 ("FIVE", 10-channel reef) =====
-   Taken from the WEEK AQUA Android app 3.0.25. 12-byte frames, padded with 0x55,
-   written to service FFF0 / characteristic FFF2, about 500 ms apart. */
-const CHANNELS = [
-  { name: "UVA",        color: "#6a2cff", w: 0.05 },
-  { name: "UV",         color: "#8b3dff", w: 0.08 },
-  { name: "Violet",     color: "#a25cff", w: 0.10 },
-  { name: "Light Blue", color: "#4cc9f0", w: 0.37 },
-  { name: "Royal Blue", color: "#3a6dff", w: 0.39 },
-  { name: "Deep Blue",  color: "#2541d6", w: 0.32 },
-  { name: "Cool Blue",  color: "#00b4d8", w: 0.30 },
-  { name: "Green",      color: "#2ecc71", w: 0.07 },
-  { name: "Red",        color: "#ef3b4c", w: 0.07 },
-  { name: "Cool White", color: "#f4f8ff", w: 0.30 },
-];
-const PRESETS = [
-  ["LPS",       "F0186C7CC7489C00CE18"],
-  ["SPS",       "482424307CC9F078780C"],
-  ["Mixed",     "C0303078A07ACC24240E"],
-  ["FOT",       "A83E6C849054621AF078"],
-  ["NPS",       "C0543C84346084F0F099"],
-  ["AB+",       "241A1834F0F030184830"],
-  ["Watch",     "601818F01F1F18F0F0F0"],
-  ["Algae",     "000000009024C9F0F0F0"],
-  ["Moonlight", "F0000000000000000000"],
-];
-const EFFECTS = [["Storm", "F7F1"], ["Cloud", "F7F2"], ["Colour cycle", "F7F3"]];
-const PAD = 0x55, FRAME_LEN = 12;
+<nav class="tabs" aria-label="Sections">
+  <div class="in">
+    <button data-tab="light" class="on"><span class="i">💡</span>Light</button>
+    <button data-tab="presets"><span class="i">🎨</span>Presets</button>
+    <button data-tab="effects"><span class="i">⚡</span>Effects</button>
+    <button data-tab="schedule"><span class="i">🕒</span>Day/Night</button>
+    <button data-tab="more"><span class="i">⋯</span>More</button>
+  </div>
+</nav>
 
-const hex2 = n => n.toString(16).toUpperCase().padStart(2, "0");
-const toHex = bytes => Array.from(bytes, hex2).join(" ");
-function frame(...bytes) {               // pad to 12 bytes with 0x55
-  const out = new Uint8Array(FRAME_LEN).fill(PAD);
-  bytes.slice(0, FRAME_LEN).forEach((b, i) => out[i] = b & 0xFF);
-  return out;
-}
-const bcd = n => parseInt(String(n).padStart(2, "0"), 16);   // 14 -> 0x14 (app writes decimal digits as hex)
-const level = pct => Math.round(Math.max(0, Math.min(100, pct)) / 100 * 240);  // 0-100% -> 0x00-0xF0
-
-const P = {
-  clock(d = new Date()) { return frame(0xFF, bcd(d.getHours()), bcd(d.getMinutes()), bcd(d.getSeconds())); },
-  afterClock()   { return frame(0xF9); },
-  simpleMode()   { return frame(0xFD, 0xF1); },
-  advancedMode() { return frame(0xFD, 0xF2); },
-  levels(pcts)   { return frame(0xFB, 0xFD, ...pcts.map(level)); },
-  rawLevels(hex) { return frame(0xFB, 0xFD, ...hex.match(/../g).map(h => parseInt(h, 16))); },
-  effect(code)   { return frame(parseInt(code.slice(0, 2), 16), parseInt(code.slice(2, 4), 16)); },
-  fan(pct)       { return frame(0xFC, Math.round(Math.max(0, Math.min(100, pct)) / 100 * 235)); },
-  // FE FD sh sm eh em type 0r 55 55 55 55   (times in minutes, 1440 = 24:00)
-  window(startMin, endMin, ramp = 0, type = 0) {
-    return frame(0xFE, 0xFD, bcd(Math.floor(startMin / 60)), bcd(startMin % 60),
-                 bcd(Math.floor(endMin / 60)), bcd(endMin % 60), type ? 1 : 0, ramp & 0x0F);
-  },
-};
-window.WeekAquaProtocol = P;   // exposed for testing in the console
-
-/* ===== Saved state (the light can't report its settings) ===== */
-const STORE = "reefLight.v1";
-const state = Object.assign({
-  levels: PRESETS[0][1].match(/../g).map(h => Math.round(parseInt(h, 16) / 240 * 1000) / 10),
-  master: 100, fan: 100, onTime: "00:00", offTime: "00:00", ramp: 0, gap: 500,
-  scenes: [], live: true, lastPreset: null,
-}, JSON.parse(localStorage.getItem(STORE) || "{}"));
-const save = () => localStorage.setItem(STORE, JSON.stringify(state));
-
-/* ===== Logging ===== */
-const logEl = document.getElementById("log");
-function log(msg) {
-  const t = new Date().toLocaleTimeString();
-  logEl.textContent += `[${t}] ${msg}\n`;
-  logEl.scrollTop = logEl.scrollHeight;
-}
-
-/* ===== Bluetooth ===== */
-// Full 128-bit UUID strings: some browsers (e.g. Bluefy) may not accept 16-bit numbers.
-const uuid16 = n => `0000${n.toString(16).padStart(4, "0")}-0000-1000-8000-00805f9b34fb`;
-const SVC_FFF0 = uuid16(0xfff0), SVC_FFE0 = uuid16(0xffe0);
-const SERVICE_PAIRS = [[0xfff0, 0xfff2], [0xffe0, 0xffe1], [0xffe0, 0xffe3]].map(([s, c]) => [uuid16(s), uuid16(c)]);
-let device = null, ch = null, connecting = null;
-const dot = document.getElementById("dot"), statusText = document.getElementById("statusText");
-function setStatus(kind, text) {
-  dot.className = "dot" + (kind === "ok" ? " ok" : kind === "busy" ? " busy" : "");
-  statusText.textContent = text;
-  document.getElementById("btnDisconnect").disabled = !device;
-}
-
-/* Visible message under the Connect button */
-function msg(kind, text, detail = "") {
-  const el = document.getElementById("connMsg");
-  el.className = "msg " + kind;
-  el.innerHTML = "";
-  el.append(document.createTextNode(text));
-  if (detail) { const s = document.createElement("small"); s.textContent = detail; el.append(s); }
-  log((kind === "err" ? "✗ " : "") + text + (detail ? " — " + detail : ""));
-}
-function explain(e) {
-  if (e && e.name === "Refused") {
-    return ["Bluefy refused connection method " + e.method,
-      `It returned code ${JSON.stringify(e.raw)} (${typeof e.raw}). Tap the button again to try method ${e.nextMethod}.`];
-  }
-  if (!(e instanceof Error)) {
-    return ["Something went wrong", `Raw error: ${JSON.stringify(e)} (${typeof e})`];
-  }
-  const m = e.message || String(e);
-  const tail = e.method ? ` [method ${e.method}; next tap tries method ${e.nextMethod}]` : "";
-  const r = explainKnown(e, m);
-  return [r[0], r[1] + tail];
-}
-function explainKnown(e, m) {
-  switch (e && e.name) {
-    case "NotFoundError":
-      return /cancel/i.test(m) ? ["No light chosen", "The picker was closed. Tap Connect and choose the light."]
-                               : ["No light found", "Is the light on, near the phone, and the WEEK AQUA app fully closed? Try ticking 'Show all Bluetooth devices'. (" + m + ")"];
-    case "NotAllowedError":  return ["Bluetooth permission blocked", "Allow Bluetooth for Bluefy in iPhone Settings → Bluefy, then reload this page. (" + m + ")"];
-    case "SecurityError":    return ["Blocked by the browser", "The page must be opened over https://. (" + m + ")"];
-    case "NetworkError":     return ["Couldn't connect to the light", "It may be connected to another phone/app. Close the WEEK AQUA app (swipe it away) and try again. (" + m + ")"];
-    case "NotSupportedError":return ["Not supported by this browser", m];
-    default:                 return ["Something went wrong", (e && e.name ? e.name + ": " : "") + m];
-  }
-}
-
-/* Different browsers accept different requestDevice options (Bluefy is stricter
-   than Chrome), so we have several ways to ask. Each tap of Connect uses one; if
-   it's refused, the next tap tries the next one. The one that works is remembered. */
-const PICK_METHODS = [
-  { label: "light's service only",  opts: () => ({ filters: [{ services: [SVC_FFF0] }], optionalServices: [SVC_FFE0] }) },
-  { label: "all devices + services", opts: () => ({ acceptAllDevices: true, optionalServices: [SVC_FFF0, SVC_FFE0] }) },
-  { label: "names starting with B", opts: () => ({ filters: [{ namePrefix: "B" }], optionalServices: [SVC_FFF0, SVC_FFE0] }) },
-  { label: "all devices, plain",    opts: () => ({ acceptAllDevices: true }) },
-];
-let pickMethod = +(localStorage.getItem("reefLight.pickMethod") || 0) % PICK_METHODS.length;
-
-async function pickDevice() {
-  if (document.getElementById("showAll").checked && pickMethod === 0) pickMethod = 1;
-  const m = PICK_METHODS[pickMethod];
-  msg("busy", "Opening the Bluetooth picker…",
-      `Method ${pickMethod + 1} of ${PICK_METHODS.length} (${m.label}). Choose your light; its name usually starts with "B".`);
-  const slow = setTimeout(() => msg("busy", "Still waiting for the picker…",
-    "If no list appeared, check Bluetooth is on and Bluefy is allowed to use it (iPhone Settings → Bluefy)."), 8000);
-  try {
-    log(`requestDevice method ${pickMethod + 1}: ${JSON.stringify(m.opts())}`);
-    device = await navigator.bluetooth.requestDevice(m.opts());
-    localStorage.setItem("reefLight.pickMethod", pickMethod);   // remember what works
-  } catch (e) {
-    const cancelled = e && e.name === "NotFoundError" && /cancel/i.test(e.message || "");
-    if (!cancelled) {                                           // refused: next tap tries the next method
-      e = (e instanceof Error) ? e : Object.assign(new Error(String(e)), { name: "Refused", raw: e });
-      e.method = pickMethod + 1;
-      pickMethod = (pickMethod + 1) % PICK_METHODS.length;
-      e.nextMethod = pickMethod + 1;
-    }
-    throw e;
-  } finally { clearTimeout(slow); }
-  device.addEventListener("gattserverdisconnected", () => {
-    ch = null; setStatus("off", "Disconnected");
-    msg("err", "Light disconnected", "Tap Connect to reconnect. Any change you make will also try to reconnect.");
-  });
-  document.getElementById("devInfo").textContent = `Device: ${device.name || "(no name)"}`;
-  detectFamily();
-}
-
-async function detectFamily() {
-  // Family code is in the advertisement's manufacturer data (0x4857 = "5748").
-  if (!device.watchAdvertisements) return;
-  try {
-    const ac = new AbortController();
-    device.addEventListener("advertisementreceived", ev => {
-      if (ac.signal.aborted) return;
-      const ids = [...ev.manufacturerData.keys()];
-      if (!ids.length) return;
-      const id = ids[0];
-      const code = hex2(id & 0xFF) + hex2(id >> 8);   // little-endian -> "5748"
-      document.getElementById("family").value = code + (code === "5748" ? " (reef, supported)" : " (not 5748!)");
-      log(`Family code from advertisement: ${code}`);
-      if (code !== "5748") log("WARNING: this page is written for family 5748; commands may not match.");
-      ac.abort();
-    });
-    await device.watchAdvertisements({ signal: ac.signal });
-    setTimeout(() => ac.abort(), 8000);
-  } catch (e) { log("Couldn't read family code (" + e.message + "), assuming 5748"); }
-}
-
-async function ensureConnected() {
-  if (ch && device?.gatt.connected) return ch;
-  if (!device) throw new Error("Not connected: tap Connect");
-  if (connecting) return connecting;
-  connecting = (async () => {
-    setStatus("busy", "Connecting…");
-    msg("busy", `Connecting to ${device.name || "the light"}…`);
-    const server = await withTimeout(device.gatt.connect(), 15000,
-      "The light didn't answer in 15 s. Is the WEEK AQUA app still connected to it?");
-    for (const [s, c] of SERVICE_PAIRS) {
-      try {
-        const svc = await server.getPrimaryService(s);
-        ch = await svc.getCharacteristic(c);
-        log(`Using service ${s.slice(4, 8)} / characteristic ${c.slice(4, 8)}`);
-        break;
-      } catch (_) { /* try next */ }
-    }
-    if (!ch) {
-      let found = "none";
-      try { found = (await server.getPrimaryServices()).map(s => s.uuid.slice(4, 8)).join(", ") || "none"; } catch (_) {}
-      throw Object.assign(new Error(`Connected, but this device has no FFF2 command channel. Services seen: ${found}. It may not be the light.`), { name: "WrongDevice" });
-    }
-    setStatus("ok", "Connected");
-    msg("ok", `Connected to ${device.name || "the light"}`, "Try a preset to check it responds.");
-    return ch;
-  })();
-  try { return await connecting; } finally { connecting = null; }
-}
-
-function withTimeout(p, ms, text) {
-  let t;
-  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(text), { name: "NetworkError" })), ms); })])
-    .finally(() => clearTimeout(t));
-}
-
-async function writeFrame(bytes) {
-  const c = await ensureConnected();
-  if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(bytes);
-  else if (c.writeValueWithResponse) await c.writeValueWithResponse(bytes);
-  else await c.writeValue(bytes);
-  log("→ " + toHex(bytes));
-}
-
-/* ===== Send queue: frames go out one at a time, `gap` ms apart.
-   Jobs with a key replace any queued job with the same key (so slider drags
-   only send the latest value). ===== */
-const queue = [];
-let running = false;
-function enqueue(bytes, key = null) {
-  if (key) { const i = queue.findIndex(j => j.key === key); if (i >= 0) { queue[i].bytes = bytes; return; } }
-  queue.push({ bytes, key });
-  run();
-}
-async function run() {
-  if (running) return;
-  running = true;
-  while (queue.length) {
-    const job = queue.shift();
-    try { await writeFrame(job.bytes); }
-    catch (e) {
-      const [t, d] = device ? explain(e) : ["Not connected", "Tap Connect first."];
-      msg("err", device ? "Couldn't send: " + t : t, d);
-      setStatus("off", device ? "Send failed" : "Not connected");
-      queue.length = 0; break;
-    }
-    await new Promise(r => setTimeout(r, state.gap));
-  }
-  running = false;
-}
-
-/* ===== UI: channels ===== */
-const chWrap = document.getElementById("channels");
-const sliders = CHANNELS.map((c, i) => {
-  const row = document.createElement("div");
-  row.className = "ch";
-  row.innerHTML = `<span class="sw" style="background:${c.color};color:${c.color}"></span>
-    <label for="c${i}">${c.name}</label>
-    <input type="range" id="c${i}" min="0" max="100" step="1">
-    <output id="o${i}"></output>`;
-  chWrap.appendChild(row);
-  const input = row.querySelector("input");
-  input.addEventListener("input", () => { state.levels[i] = +input.value; state.lastPreset = null; refresh(); liveSend(); });
-  return input;
-});
-
-function power(pcts) { return pcts.reduce((s, p, i) => s + p * CHANNELS[i].w, 0); }
-function outputLevels() {   // apply master, then cap total power at 100% like the app
-  let out = state.levels.map(p => p * state.master / 100);
-  const pw = power(out);
-  if (pw > 100) out = out.map(p => p * 100 / pw);
-  return out;
-}
-
-function refresh() {
-  sliders.forEach((s, i) => { s.value = state.levels[i]; document.getElementById("o" + i).textContent = Math.round(state.levels[i]) + "%"; });
-  document.getElementById("master").value = state.master;
-  document.getElementById("masterOut").textContent = state.master + "%";
-  document.getElementById("fan").value = state.fan;
-  document.getElementById("fanOut").textContent = state.fan + "%";
-  const raw = power(state.levels.map(p => p * state.master / 100));
-  const meter = document.getElementById("pwMeter");
-  meter.firstElementChild.style.width = Math.min(100, raw) + "%";
-  meter.classList.toggle("over", raw > 100);
-  document.getElementById("pwText").textContent = Math.round(raw) + "%" + (raw > 100 ? " → scaled to 100%" : "");
-  document.querySelectorAll("#presets button").forEach(b => b.classList.toggle("sel", b.dataset.name === state.lastPreset));
-  document.getElementById("btnLive").textContent = "Live: " + (state.live ? "on" : "off");
-  save();
-}
-
-let liveTimer = null;
-function liveSend() {
-  if (!state.live || !device) return;
-  clearTimeout(liveTimer);
-  liveTimer = setTimeout(sendColours, 120);
-}
-
-let modeSentThisConnection = false;
-function sendColours() {
-  enqueue(P.levels(outputLevels()), "levels");
-  if (!modeSentThisConnection) {   // the app sends window + simple mode after the first colour change
-    enqueue(scheduleFrame(), "window");
-    enqueue(P.simpleMode(), "mode");
-    modeSentThisConnection = true;
-  }
-}
-
-/* ===== Presets & effects ===== */
-const presetWrap = document.getElementById("presets");
-PRESETS.forEach(([name, hex]) => {
-  const b = document.createElement("button");
-  b.textContent = name; b.dataset.name = name;
-  b.onclick = () => {
-    state.levels = hex.match(/../g).map(h => Math.round(parseInt(h, 16) / 240 * 1000) / 10);
-    state.master = 100; state.lastPreset = name; refresh();
-    if (device) sendColours();
-  };
-  presetWrap.appendChild(b);
-});
-const effWrap = document.getElementById("effects");
-EFFECTS.forEach(([name, code]) => {
-  const b = document.createElement("button");
-  b.textContent = name;
-  b.onclick = () => { enqueue(P.effect(code), "levels"); };
-  effWrap.appendChild(b);
-});
-
-/* ===== Schedule & clock ===== */
-const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-function scheduleFrame() {
-  let s = toMin(state.onTime), e = toMin(state.offTime);
-  if (s === e) { s = 0; e = 1440; }      // all day
-  return P.window(s, e, state.ramp);
-}
-function syncClock() { enqueue(P.clock(), "clock"); enqueue(P.afterClock(), "afterClock"); }
-
-/* ===== Wire up controls ===== */
-const $ = id => document.getElementById(id);
-$("master").addEventListener("input", e => { state.master = +e.target.value; refresh(); liveSend(); });
-$("fan").addEventListener("input", e => { state.fan = +e.target.value; refresh(); if (device) enqueue(P.fan(state.fan), "fan"); });
-$("btnLive").onclick = () => { state.live = !state.live; refresh(); };
-$("btnSend").onclick = () => sendColours();
-$("btnOn").onclick = () => sendColours();
-$("btnOff").onclick = () => enqueue(P.levels(new Array(10).fill(0)), "levels");
-
-$("onTime").value = state.onTime; $("offTime").value = state.offTime; $("ramp").value = state.ramp; $("gap").value = state.gap;
-$("onTime").onchange = e => { state.onTime = e.target.value; save(); };
-$("offTime").onchange = e => { state.offTime = e.target.value; save(); };
-$("ramp").onchange = e => { state.ramp = +e.target.value; save(); };
-$("gap").onchange = e => { state.gap = Math.max(100, +e.target.value || 500); save(); };
-$("btnAllDay").onclick = () => { state.onTime = state.offTime = "00:00"; $("onTime").value = $("offTime").value = "00:00"; save(); };
-$("btnSchedule").onclick = () => { enqueue(scheduleFrame(), "window"); enqueue(P.simpleMode(), "mode"); };
-$("btnClock").onclick = syncClock;
-
-$("btnConnect").onclick = async () => {
-  const btn = $("btnConnect");
-  btn.disabled = true; btn.textContent = "Connecting…";
-  try {
-    if (!navigator.bluetooth) throw Object.assign(new Error("This browser has no Web Bluetooth. Open the page in Bluefy."), { name: "NotSupportedError" });
-    if (!device || $("showAll").checked) await pickDevice();
-    modeSentThisConnection = false;
-    await ensureConnected();
-    syncClock();                       // same as the app on open: clock, F9, then mode
-    enqueue(P.simpleMode(), "mode");
-  } catch (e) {
-    const [t, d] = e.name === "WrongDevice" ? ["Wrong device?", e.message] : explain(e);
-    msg("err", t, d);
-    setStatus("off", "Not connected");
-    if (e.name === "WrongDevice" && device?.gatt.connected) device.gatt.disconnect();
-  } finally {
-    btn.disabled = false;
-    btn.textContent = device?.gatt.connected ? "Reconnect / choose another"
-      : pickMethod > 0 && !device ? `Connect (try method ${pickMethod + 1})` : "Connect";
-  }
-};
-$("btnDisconnect").onclick = () => {
-  queue.length = 0;
-  if (device?.gatt.connected) device.gatt.disconnect();
-  setStatus("off", "Disconnected");
-};
-
-/* Scenes */
-function renderScenes() {
-  const w = $("scenes"); w.innerHTML = "";
-  if (!state.scenes.length) { w.innerHTML = '<p class="hint" style="margin:0">No saved scenes yet.</p>'; return; }
-  state.scenes.forEach((sc, i) => {
-    const row = document.createElement("div"); row.className = "scene";
-    const go = document.createElement("button"); go.textContent = sc.name;
-    go.onclick = () => { state.levels = sc.levels.slice(); state.master = sc.master; state.lastPreset = null; refresh(); if (device) sendColours(); };
-    const del = document.createElement("button"); del.textContent = "✕"; del.className = "danger small"; del.setAttribute("aria-label", "Delete " + sc.name);
-    del.onclick = () => { if (confirm(`Delete scene "${sc.name}"?`)) { state.scenes.splice(i, 1); save(); renderScenes(); } };
-    row.append(go, del); w.appendChild(row);
-  });
-}
-$("btnSaveScene").onclick = () => {
-  const name = $("sceneName").value.trim() || `Scene ${state.scenes.length + 1}`;
-  state.scenes.push({ name, levels: state.levels.slice(), master: state.master });
-  $("sceneName").value = ""; save(); renderScenes();
-};
-
-/* Testing tools */
-let testTimer = null;
-$("btnTest").onclick = () => {
-  clearInterval(testTimer);
-  let i = 0;
-  const step = () => {
-    if (i >= CHANNELS.length) { clearInterval(testTimer); log("Channel test finished"); return; }
-    const pcts = new Array(10).fill(0); pcts[i] = 20;
-    log(`Test: only ${CHANNELS[i].name} at 20%`);
-    enqueue(P.levels(pcts), "levels");
-    i++;
-  };
-  step(); testTimer = setInterval(step, 3000);
-};
-$("btnStop").onclick = () => { clearInterval(testTimer); log("Channel test stopped"); };
-$("btnRaw").onclick = () => {
-  const clean = $("raw").value.replace(/[^0-9a-f]/gi, "");
-  if (!clean || clean.length % 2) { log("✗ Raw hex must be whole bytes"); return; }
-  const bytes = clean.match(/../g).map(h => parseInt(h, 16));
-  enqueue(bytes.length < FRAME_LEN ? frame(...bytes) : new Uint8Array(bytes));
-};
-$("btnClearLog").onclick = () => { logEl.textContent = ""; };
-
-/* Startup: show what the browser supports, so problems are visible before tapping Connect */
-window.addEventListener("error", e => msg("err", "Page error", e.message));
-window.addEventListener("unhandledrejection", e => { const [t, d] = explain(e.reason); msg("err", t, d); });
-(async () => {
-  const parts = [`Secure page: ${window.isSecureContext ? "yes" : "NO (needs https://)"}`];
-  if (!navigator.bluetooth) {
-    parts.push("Web Bluetooth: NOT available");
-    $("noBt").classList.remove("hidden");
-    msg("err", "This browser can't use Bluetooth", "On iPhone open this page in Bluefy; on PC/Android use Chrome or Edge.");
-  } else {
-    parts.push("Web Bluetooth: available");
-    if (navigator.bluetooth.getAvailability) {
-      try { parts.push("Bluetooth adapter: " + ((await navigator.bluetooth.getAvailability()) ? "on" : "OFF or not allowed")); }
-      catch (_) { /* not supported, ignore */ }
-    }
-  }
-  $("diag").textContent = parts.join(" · ");
-})();
-refresh();
-renderScenes();
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
