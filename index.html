@@ -213,6 +213,12 @@
       <p class="hint" id="diag">Checking Bluetooth…</p>
     </section>
     <section>
+      <h2>Probe light</h2>
+      <p class="hint" style="margin-top:0">Checks whether the light can report anything back. It only reads and listens (plus a harmless clock sync), so no settings change. Takes about 15 s.</p>
+      <div class="row" style="margin-top:8px"><button id="btnProbe">Probe light</button><button id="btnProbeCopy" class="hidden">Copy results</button></div>
+      <pre id="probeOut" class="hidden" style="white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#020a13;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0 0;color:#9fc3e6;max-height:320px;overflow:auto"></pre>
+    </section>
+    <section>
       <h2>Backup</h2>
       <p class="hint" style="margin-top:0">Your scenes, effects and timeline are saved on this phone only. Copy them out to keep them safe or move to another device.</p>
       <div class="row" style="margin-top:8px"><button id="btnExport">Show backup</button><button id="btnImport">Restore</button></div>

@@ -1,5 +1,5 @@
 import { CHANNELS, N, P, power, capPower, scale, clampPct, frame, MAX_SLOTS } from "./protocol.js";
-import { ble, connect, disconnect, enqueue, clearQueue, sendAll, explain } from "./ble.js";
+import { ble, connect, disconnect, enqueue, clearQueue, sendAll, explain, probe } from "./ble.js";
 import { PRESET_GROUPS, ALL_PRESETS, presetLevels } from "./presets.js";
 import { TEMPLATES, makeDay, toSlots, uploadFrames, levelsAt, stepAt, toMin, fmtMin, sunTimes, moonPhase, drawGraph, sortedSteps } from "./schedule.js";
 import { LIVE_EFFECTS, LIGHT_EFFECTS, EffectEngine, customFn, customLength } from "./effects.js";
@@ -489,6 +489,32 @@ $("btnClearLog").onclick = () => { logEl.textContent = ""; };
 $("btnReset").onclick = () => {
   if (!confirm("Reset all settings on this phone? Scenes, effects and the timeline will be deleted. This can't be undone.")) return;
   localStorage.removeItem("reefLight.v2"); localStorage.removeItem("reefLight.v1"); location.reload();
+};
+
+/* Probe */
+$("btnProbe").onclick = async () => {
+  if (!ble.device) { msg("err", "Not connected", "Tap Connect first."); return; }
+  if (engine.running) engine.stop(false);
+  const out = $("probeOut"), btn = $("btnProbe");
+  out.textContent = ""; out.classList.remove("hidden"); btn.disabled = true; btn.textContent = "Probing…";
+  msg("busy", "Probing the light…", "Reading and listening for about 15 s.");
+  try {
+    const n = await probe(t => { out.textContent += t + "\n"; out.scrollTop = out.scrollHeight; });
+    if (n) msg("ok", "The light sent something back!", "Copy the results and send them over.");
+    else msg("busy", "Probe finished", "The light didn't send anything back. Copy the results if you'd like them checked.");
+  } catch (e) {
+    const [t, d] = explain(e); out.textContent += `Error: ${t} — ${d}\n`; msg("err", "Probe failed: " + t, d);
+  } finally {
+    btn.disabled = false; btn.textContent = "Probe light"; $("btnProbeCopy").classList.remove("hidden");
+  }
+};
+$("btnProbeCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("probeOut").textContent); msg("ok", "Probe results copied"); }
+  catch (_) {
+    const r = document.createRange(); r.selectNodeContents($("probeOut"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    msg("busy", "Text selected", "Use Copy from the iPhone menu.");
+  }
 };
 
 /* Backup */
