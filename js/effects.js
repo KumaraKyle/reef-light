@@ -64,8 +64,18 @@ function fluoro(t, base, o) {
   const w = (0.5 - 0.5 * Math.cos(TAU * t * o.speed / 20)) * o.amount / 100;
   return blend(base, presetLevels("Fluoro Pop"), w);
 }
+// Distinct colour groups (UVA, UV, Vio, LB, RB, DB, CB, G, R, CW), each under the power cap.
+const HUES = [
+  [100, 100, 100, 0, 20, 0, 0, 0, 0, 0],     // violet / UV
+  [0, 0, 20, 0, 100, 70, 0, 0, 0, 0],        // royal blue
+  [0, 0, 0, 100, 0, 0, 100, 30, 0, 0],       // cyan
+  [0, 0, 0, 20, 0, 0, 20, 100, 0, 15],       // green
+  [0, 0, 0, 0, 0, 0, 0, 30, 100, 35],        // warm / red
+  [0, 0, 0, 30, 25, 0, 30, 70, 70, 100],     // white
+];
 function wave(t, base, o) {
-  return base.map((v, i) => clampPct(Math.max(v, 40) * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(TAU * t * o.speed / 10 - i * 0.65)))));
+  const x = (t * o.speed / 6) % HUES.length, i = Math.floor(x);
+  return blend(HUES[i], HUES[(i + 1) % HUES.length], ease(Math.min(1, (x - i) * 1.6)));
 }
 function timed(keysFn, finalFn) {
   return (t, base, o, c) => {
@@ -99,7 +109,7 @@ export const LIVE_EFFECTS = [
   { id: "shimmer",   name: "Ocean shimmer",   icon: "≈", desc: "Subtle rippling of the blues, like light through waves.", params: [amount(15, "Ripple"), speed], fn: shimmer },
   { id: "breathe",   name: "Breathing",       icon: "◐", desc: "Whole light slowly fades down and back up.", params: [amount(50, "Depth"), speed], fn: breathe },
   { id: "fluoro",    name: "Fluoro pulse",    icon: "✦", desc: "Pulses toward UV/actinic to make corals glow.", params: [amount(80, "Glow"), speed], fn: fluoro },
-  { id: "wave",      name: "Colour wave",     icon: "🌈", desc: "Brightness rolls across the channels. Just for fun.", params: [speed], fn: wave },
+  { id: "wave",      name: "Colour wave",     icon: "🌈", desc: "Cycles violet → blue → cyan → green → warm → white. Just for fun.", params: [speed], fn: wave },
   { id: "sunrise",   name: "Sunrise",         icon: "🌅", desc: "Moonlight → dawn → golden → your current colours.", params: [minutes(10)], fn: sunrise },
   { id: "sunset",    name: "Sunset",          icon: "🌇", desc: "Your colours → golden → sunset → dusk → moonlight.", params: [minutes(10)], fn: sunset },
   { id: "moonrise",  name: "Moonrise",        icon: "🌙", desc: "Fades from dark up to moonlight.", params: [minutes(5)], fn: moonrise },
@@ -110,9 +120,9 @@ export const LIVE_EFFECTS = [
 ];
 
 export const LIGHT_EFFECTS = [
-  { code: "F7F1", name: "Storm (built into light)" },
-  { code: "F7F2", name: "Cloud (built into light)" },
-  { code: "F7F3", name: "Colour cycle (built into light)" },
+  { code: "F7F1", name: "Storm",        icon: "⚡", colours: "p:Photo Mode",   desc: "Lightning flashes. Bright white colours make the flashes stand out." },
+  { code: "F7F2", name: "Cloud",        icon: "☁", colours: "p:Warm Glow",   desc: "Slow dimming as clouds pass over these colours." },
+  { code: "F7F3", name: "Colour cycle", icon: "🌈", colours: "p:Full Spectrum", desc: "Cycles through the channels. Use lots of channels so every colour gets a turn." },
 ];
 
 /* Custom effect: keys [{name, levels, fade (s), hold (s)}], optionally looping. */

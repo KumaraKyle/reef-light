@@ -239,11 +239,30 @@ $("liveFx").addEventListener("input", e => {
   save();
 });
 
-$("lightFx").innerHTML = LIGHT_EFFECTS.map(f => `<button data-lfx="${f.code}">${f.name.replace(" (built into light)", "")}</button>`).join("");
+const lfxSrc = f => state.lightFxColours[f.code] || f.colours;
+function renderLightFx() {
+  $("lightFx").innerHTML = LIGHT_EFFECTS.map(f => {
+    const sc = resolveScene(lfxSrc(f));
+    return `<div class="lfx">
+      <div class="t"><b>${f.icon} ${esc(f.name)}</b><span>${esc(f.desc)}</span></div>
+      <label class="field">Colours<select data-lfxsrc="${f.code}">${scenePicker(lfxSrc(f))}</select></label>
+      ${sc ? swatch(sc.levels) : ""}
+      <button class="primary" data-lfx="${f.code}">Play ${esc(f.name)}</button></div>`;
+  }).join("");
+}
+renderLightFx();
+$("lightFx").addEventListener("change", e => {
+  const s = e.target.closest("[data-lfxsrc]"); if (!s) return;
+  state.lightFxColours[s.dataset.lfxsrc] = s.value; save(); renderLightFx();
+});
 $("lightFx").addEventListener("click", e => {
   const b = e.target.closest("[data-lfx]"); if (!b) return;
+  if (!ble.device) { msg("err", "Connect to the light first"); return; }
   if (engine.running) engine.stop(false);
-  enqueue(P.effect(b.dataset.lfx), "levels"); ensureManual();
+  const f = LIGHT_EFFECTS.find(x => x.code === b.dataset.lfx), sc = resolveScene(lfxSrc(f));
+  ensureManual();                                 // mode first, so it can't cancel the effect
+  enqueue(P.effect(f.code, sc ? sc.levels : null), "levels");
+  msg("ok", `${f.name} running on the light`, sc ? `Colours: ${sc.name}` : "");
 });
 
 /* Custom effects */

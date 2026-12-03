@@ -135,3 +135,5 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
 .chk select { flex: 0 0 140px; }
 .chk.on { outline: 2px solid #4cc9f0; border-radius: 8px; }
 #colourCheck summary { cursor: pointer; font-weight: 600; }
+.lfx { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.lfx .t b { display: block; font-weight: 600; } .lfx .t span { font-size: 12px; color: var(--muted); }

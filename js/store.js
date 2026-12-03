@@ -21,7 +21,8 @@ export function defaults() {
       lastUpload: null,
     },
     custom: [],                                  // custom effects [{id, name, loop, keys:[{name, levels, fade, hold}]}]
-    effectOpts: {},                              // remembered options per live effect
+    effectOpts: {},
+    lightFxColours: {},                          // built-in effect code -> scene picker value                              // remembered options per live effect
   };
 }
 

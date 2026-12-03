@@ -65,7 +65,12 @@ export const P = {
   levels(pcts)   { return frame(0xFB, 0xFD, ...encode(pcts)); },
   /* Light one byte position directly, ignoring the channel map (for the colour check). */
   physicalOnly(pos, pct) { const b = new Array(N).fill(0); b[pos] = level(pct); return frame(0xFB, 0xFD, ...b); },
-  effect(code)   { return frame(parseInt(code.slice(0, 2), 16), parseInt(code.slice(2, 4), 16)); },
+  /* Built-in effect. The official app sends the effect's colours with it (F7 Fx + 10 levels);
+     without them the light runs the effect on whatever colours it already had. */
+  effect(code, pcts) {
+    const a = parseInt(code.slice(0, 2), 16), b = parseInt(code.slice(2, 4), 16);
+    return pcts ? frame(a, b, ...encode(pcts)) : frame(a, b);
+  },
   fan(pct)       { return frame(0xFC, Math.round(clampPct(pct) / 100 * 235)); },
   /* Simple-mode on/off window: FE FD sh sm eh em type 0r (minutes; 1440 = 24:00) */
   window(startMin, endMin, ramp = 0, type = 0) {

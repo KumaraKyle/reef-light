@@ -43,6 +43,7 @@ export const PRESET_GROUPS = [
   { group: "Viewing", items: [
     { name: "Display White", levels: [15, 15, 20, 50, 55, 45, 50, 40, 40, 80] },
     { name: "Photo Mode",    levels: [10, 10, 15, 55, 40, 30, 45, 45, 45, 90] },
+    { name: "Full Spectrum", levels: [100, 100, 100, 40, 35, 35, 40, 100, 100, 40] },
     { name: "Natural",       levels: [5, 5, 10, 40, 35, 25, 35, 45, 50, 85] },
     { name: "Warm Glow",     levels: [0, 0, 5, 20, 25, 20, 20, 40, 70, 60] },
   ]},

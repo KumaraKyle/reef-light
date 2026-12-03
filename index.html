@@ -49,18 +49,6 @@
       <p class="hint">If the light starts missing changes, go back to Safe.</p>
     </section>
 
-    <section>
-      <details id="colourCheck">
-        <summary>Colours look wrong or all blue? Check the channel order</summary>
-        <p class="hint">Tap a channel: only that LED position lights up at 40%. If the colour you see doesn't match the name, pick what you actually see. The page then sends that colour to the right position from now on.</p>
-        <div id="chCheck" class="list" style="margin-top:10px"></div>
-        <div class="row" style="margin-top:10px">
-          <button id="btnCheckAll">Step through all (3 s each)</button>
-          <button id="btnCheckDone">Done, back to my colours</button>
-        </div>
-        <div class="row" style="margin-top:8px"><button class="small danger" id="btnMapReset">Reset to default order</button></div>
-      </details>
-    </section>
 
     <section>
       <h2>Quick</h2>
@@ -116,8 +104,8 @@
     </section>
     <section>
       <h2>Built into the light</h2>
-      <p class="hint" style="margin-top:0">These run on the light itself; the page can be closed.</p>
-      <div id="lightFx" class="grid" style="margin-top:10px"></div>
+      <p class="hint" style="margin-top:0">These run on the light itself, so the page can be closed. Each one runs on the colours you pick for it, so give them different colours to tell them apart.</p>
+      <div id="lightFx" class="list" style="margin-top:10px"></div>
     </section>
     <section>
       <h2>My effects <span class="sp"></span><button class="small" id="btnNewFx">+ New</button></h2>
@@ -244,6 +232,18 @@
       <p class="hint" style="margin-top:0">Checks whether the light can report anything back. It only reads and listens (plus a harmless clock sync), so no settings change. Takes about 15 s.</p>
       <div class="row" style="margin-top:8px"><button id="btnProbe">Probe light</button><button id="btnProbeCopy" class="hidden">Copy results</button></div>
       <pre id="probeOut" class="hidden" style="white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#020a13;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0 0;color:#9fc3e6;max-height:320px;overflow:auto"></pre>
+    </section>
+    <section>
+      <details id="colourCheck">
+        <summary>Channel order check</summary>
+        <p class="hint">Tap a channel: only that LED position lights up at 40%. If the colour you see doesn't match the name, pick what you actually see. The page then sends that colour to the right position from now on.</p>
+        <div id="chCheck" class="list" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnCheckAll">Step through all (3 s each)</button>
+          <button id="btnCheckDone">Done, back to my colours</button>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="small danger" id="btnMapReset">Reset to default order</button></div>
+      </details>
     </section>
     <section>
       <h2>Backup</h2>
