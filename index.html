@@ -82,6 +82,12 @@
     border-radius: 10px; padding: 8px; height: 160px; overflow: auto; white-space: pre-wrap; margin-top: 10px; color: #9fc3e6; }
   .warnbox { background: #2a1d07; border: 1px solid #5c4210; color: #ffd796; border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 14px; }
   .hidden { display: none !important; }
+  .msg { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 14px; background: var(--panel-2);
+    border: 1px solid var(--line); color: var(--text); }
+  .msg.busy { border-color: #5c4210; background: #231a08; color: #ffd796; }
+  .msg.ok { border-color: #1c5a40; background: #0a2419; color: #9ff0c9; }
+  .msg.err { border-color: #6b2626; background: #2a0d0d; color: #ffb3b3; }
+  .msg small { display: block; margin-top: 4px; opacity: .85; }
   .scene { display: flex; gap: 6px; }
   .scene button:first-child { flex: 1; text-align: left; }
 </style>
@@ -106,7 +112,9 @@
       <button id="btnConnect" class="primary">Connect</button>
       <button id="btnDisconnect" disabled>Disconnect</button>
     </div>
-    <p class="hint" id="devInfo">Close the WEEK AQUA app first: the light only accepts one connection.</p>
+    <div id="connMsg" class="msg">Close the WEEK AQUA app first: the light only accepts one connection.</div>
+    <p class="hint" id="devInfo"></p>
+    <p class="hint" id="diag">Checking Bluetooth…</p>
     <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px">
       <input type="checkbox" id="showAll"> Show all Bluetooth devices when connecting (if the light isn't listed)
     </label>
@@ -293,14 +301,49 @@ function setStatus(kind, text) {
   document.getElementById("btnDisconnect").disabled = !device;
 }
 
+/* Visible message under the Connect button */
+function msg(kind, text, detail = "") {
+  const el = document.getElementById("connMsg");
+  el.className = "msg " + kind;
+  el.innerHTML = "";
+  el.append(document.createTextNode(text));
+  if (detail) { const s = document.createElement("small"); s.textContent = detail; el.append(s); }
+  log((kind === "err" ? "✗ " : "") + text + (detail ? " — " + detail : ""));
+}
+function explain(e) {
+  const m = (e && (e.message || String(e))) || "Unknown error";
+  switch (e && e.name) {
+    case "NotFoundError":
+      return /cancel/i.test(m) ? ["No light chosen", "The picker was closed. Tap Connect and choose the light."]
+                               : ["No light found", "Is the light on, near the phone, and the WEEK AQUA app fully closed? Try ticking 'Show all Bluetooth devices'. (" + m + ")"];
+    case "NotAllowedError":  return ["Bluetooth permission blocked", "Allow Bluetooth for Bluefy in iPhone Settings → Bluefy, then reload this page. (" + m + ")"];
+    case "SecurityError":    return ["Blocked by the browser", "The page must be opened over https://. (" + m + ")"];
+    case "NetworkError":     return ["Couldn't connect to the light", "It may be connected to another phone/app. Close the WEEK AQUA app (swipe it away) and try again. (" + m + ")"];
+    case "NotSupportedError":return ["Not supported by this browser", m];
+    default:                 return ["Something went wrong", (e && e.name ? e.name + ": " : "") + m];
+  }
+}
+
 async function pickDevice() {
-  const optionalServices = [0xfff0, 0xffe0, 0xff60, 0x180a];
-  const opts = document.getElementById("showAll").checked
-    ? { acceptAllDevices: true, optionalServices }
-    : { filters: [{ services: [0xfff0] }, { services: [0xff60] }, { namePrefix: "B" }], optionalServices };
-  device = await navigator.bluetooth.requestDevice(opts);
+  const optionalServices = [0xfff0, 0xffe0];
+  const showAll = document.getElementById("showAll").checked;
+  const filtered = { filters: [{ services: [0xfff0] }, { namePrefix: "B" }], optionalServices };
+  const all = { acceptAllDevices: true, optionalServices };
+  msg("busy", "Opening the Bluetooth picker…", "Choose your light from the list (its name usually starts with \"B\").");
+  const slow = setTimeout(() => msg("busy", "Still waiting for the picker…",
+    "If no list appeared, check Bluetooth is on and Bluefy is allowed to use it (iPhone Settings → Bluefy)."), 8000);
+  try {
+    try {
+      device = await navigator.bluetooth.requestDevice(showAll ? all : filtered);
+    } catch (e) {
+      if (e.name !== "TypeError" || showAll) throw e;
+      log("Filtered picker not supported (" + e.message + "), showing all devices");
+      device = await navigator.bluetooth.requestDevice(all);
+    }
+  } finally { clearTimeout(slow); }
   device.addEventListener("gattserverdisconnected", () => {
-    ch = null; setStatus("off", "Disconnected"); log("Light disconnected");
+    ch = null; setStatus("off", "Disconnected");
+    msg("err", "Light disconnected", "Tap Connect to reconnect. Any change you make will also try to reconnect.");
   });
   document.getElementById("devInfo").textContent = `Device: ${device.name || "(no name)"}`;
   detectFamily();
@@ -333,7 +376,9 @@ async function ensureConnected() {
   if (connecting) return connecting;
   connecting = (async () => {
     setStatus("busy", "Connecting…");
-    const server = await device.gatt.connect();
+    msg("busy", `Connecting to ${device.name || "the light"}…`);
+    const server = await withTimeout(device.gatt.connect(), 15000,
+      "The light didn't answer in 15 s. Is the WEEK AQUA app still connected to it?");
     for (const [s, c] of SERVICE_PAIRS) {
       try {
         const svc = await server.getPrimaryService(s);
@@ -342,11 +387,22 @@ async function ensureConnected() {
         break;
       } catch (_) { /* try next */ }
     }
-    if (!ch) throw new Error("Light's command characteristic (FFF2) not found");
+    if (!ch) {
+      let found = "none";
+      try { found = (await server.getPrimaryServices()).map(s => s.uuid.slice(4, 8)).join(", ") || "none"; } catch (_) {}
+      throw Object.assign(new Error(`Connected, but this device has no FFF2 command channel. Services seen: ${found}. It may not be the light.`), { name: "WrongDevice" });
+    }
     setStatus("ok", "Connected");
+    msg("ok", `Connected to ${device.name || "the light"}`, "Try a preset to check it responds.");
     return ch;
   })();
   try { return await connecting; } finally { connecting = null; }
+}
+
+function withTimeout(p, ms, text) {
+  let t;
+  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(text), { name: "NetworkError" })), ms); })])
+    .finally(() => clearTimeout(t));
 }
 
 async function writeFrame(bytes) {
@@ -373,7 +429,12 @@ async function run() {
   while (queue.length) {
     const job = queue.shift();
     try { await writeFrame(job.bytes); }
-    catch (e) { log("✗ " + e.message); setStatus(device ? "off" : "off", device ? "Send failed" : "Not connected"); queue.length = 0; break; }
+    catch (e) {
+      const [t, d] = device ? explain(e) : ["Not connected", "Tap Connect first."];
+      msg("err", device ? "Couldn't send: " + t : t, d);
+      setStatus("off", device ? "Send failed" : "Not connected");
+      queue.length = 0; break;
+    }
     await new Promise(r => setTimeout(r, state.gap));
   }
   running = false;
@@ -483,15 +544,22 @@ $("btnSchedule").onclick = () => { enqueue(scheduleFrame(), "window"); enqueue(P
 $("btnClock").onclick = syncClock;
 
 $("btnConnect").onclick = async () => {
+  const btn = $("btnConnect");
+  btn.disabled = true; btn.textContent = "Connecting…";
   try {
+    if (!navigator.bluetooth) throw Object.assign(new Error("This browser has no Web Bluetooth. Open the page in Bluefy."), { name: "NotSupportedError" });
     if (!device || $("showAll").checked) await pickDevice();
     modeSentThisConnection = false;
     await ensureConnected();
     syncClock();                       // same as the app on open: clock, F9, then mode
     enqueue(P.simpleMode(), "mode");
   } catch (e) {
-    log("✗ " + e.message);
-    setStatus("off", e.name === "NotFoundError" ? "No light chosen" : "Connect failed");
+    const [t, d] = e.name === "WrongDevice" ? ["Wrong device?", e.message] : explain(e);
+    msg("err", t, d);
+    setStatus("off", "Not connected");
+    if (e.name === "WrongDevice" && device?.gatt.connected) device.gatt.disconnect();
+  } finally {
+    btn.disabled = false; btn.textContent = device?.gatt.connected ? "Reconnect / choose another" : "Connect";
   }
 };
 $("btnDisconnect").onclick = () => {
@@ -542,12 +610,24 @@ $("btnRaw").onclick = () => {
 };
 $("btnClearLog").onclick = () => { logEl.textContent = ""; };
 
-/* Startup */
-if (!navigator.bluetooth) {
-  $("noBt").classList.remove("hidden");
-  $("btnConnect").disabled = true;
-  log("Web Bluetooth not available in this browser");
-}
+/* Startup: show what the browser supports, so problems are visible before tapping Connect */
+window.addEventListener("error", e => msg("err", "Page error", e.message));
+window.addEventListener("unhandledrejection", e => { const [t, d] = explain(e.reason); msg("err", t, d); });
+(async () => {
+  const parts = [`Secure page: ${window.isSecureContext ? "yes" : "NO (needs https://)"}`];
+  if (!navigator.bluetooth) {
+    parts.push("Web Bluetooth: NOT available");
+    $("noBt").classList.remove("hidden");
+    msg("err", "This browser can't use Bluetooth", "On iPhone open this page in Bluefy; on PC/Android use Chrome or Edge.");
+  } else {
+    parts.push("Web Bluetooth: available");
+    if (navigator.bluetooth.getAvailability) {
+      try { parts.push("Bluetooth adapter: " + ((await navigator.bluetooth.getAvailability()) ? "on" : "OFF or not allowed")); }
+      catch (_) { /* not supported, ignore */ }
+    }
+  }
+  $("diag").textContent = parts.join(" · ");
+})();
 refresh();
 renderScenes();
 </script>
