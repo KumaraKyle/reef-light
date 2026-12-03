@@ -582,17 +582,31 @@ $("btnReset").onclick = () => {
 $("btnProbe").onclick = async () => {
   if (!ble.device) { msg("err", "Not connected", "Tap Connect first."); return; }
   if (engine.running) engine.stop(false);
-  const out = $("probeOut"), btn = $("btnProbe");
-  out.textContent = ""; out.classList.remove("hidden"); btn.disabled = true; btn.textContent = "Probing…";
-  msg("busy", "Probing the light…", "Reading and listening for about 15 s.");
+  const out = $("probeOut"), btn = $("btnProbe"), res = $("probeResult");
+  const steps = [...document.querySelectorAll("#probeSteps li")];
+  const step = n => steps.forEach(li => { const s = +li.dataset.step; li.className = s < n ? "done" : s === n ? "now" : ""; });
+  const result = (kind, title, body) => { res.className = "probe-result " + kind; res.innerHTML = `<b>${title}</b><p>${body}</p>`; };
+  out.textContent = ""; $("probeDetails").classList.remove("hidden"); btn.disabled = true; btn.textContent = "Probing…";
+  result("busy", "Probing…", "Keep the phone near the light.");
+  msg("busy", "Probing the light…", "About 15 s.");
   try {
-    const n = await probe(t => { out.textContent += t + "\n"; out.scrollTop = out.scrollHeight; });
-    if (n) msg("ok", "The light sent something back!", "Copy the results and send them over.");
-    else msg("busy", "Probe finished", "The light didn't send anything back. Copy the results if you'd like them checked.");
+    const s = await probe(t => { out.textContent += t + "\n"; out.scrollTop = out.scrollHeight; }, 10000, step);
+    step(4);
+    if (s.received) {
+      result("ok", `The light sent ${s.received} message(s) back.`,
+        "This light may be able to report its state, which would let the app show what it's really doing. Tap <b>Copy details</b> and paste them here in the chat so we can decode them.");
+      msg("ok", "The light replied!", "Copy the details and send them over.");
+    } else {
+      result("info", "The light didn't send anything back.",
+        `That's expected: it's a receive-only light. ${s.readData ? "Some values could be read (see details), but they're probably fixed device info, not its current state." : "Nothing readable held any data either."} The app will keep showing the last thing it sent. Nothing on the light was changed.`);
+      msg("", "");
+    }
   } catch (e) {
-    const [t, d] = explain(e); out.textContent += `Error: ${t} — ${d}\n`; msg("err", "Probe failed: " + t, d);
+    const [t, d] = explain(e); out.textContent += `Error: ${t} — ${d}\n`;
+    result("err", "Probe failed: " + esc(t), esc(d) + " Nothing on the light was changed.");
+    msg("err", "Probe failed: " + t, d);
   } finally {
-    btn.disabled = false; btn.textContent = "Probe light"; $("btnProbeCopy").classList.remove("hidden");
+    btn.disabled = false; btn.textContent = "Run probe again"; $("btnProbeCopy").classList.remove("hidden");
   }
 };
 $("btnProbeCopy").onclick = async () => {

@@ -137,3 +137,12 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-we
 #colourCheck summary { cursor: pointer; font-weight: 600; }
 .lfx { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .lfx .t b { display: block; font-weight: 600; } .lfx .t span { font-size: 12px; color: var(--muted); }
+.probe-steps { margin: 6px 0 0; padding-left: 20px; }
+.probe-steps li { margin: 3px 0; }
+.probe-steps li.now { color: var(--text, #fff); font-weight: 600; }
+.probe-steps li.now::marker { content: "▶ "; }
+.probe-steps li.done { opacity: .6; }
+.probe-steps li.done::marker { content: "✓ "; }
+.probe-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); font-size: 14px; }
+.probe-result p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.probe-result.ok { border-color: #2ecc71; } .probe-result.err { border-color: #ef3b4c; } .probe-result.info { border-color: #4cc9f0; }

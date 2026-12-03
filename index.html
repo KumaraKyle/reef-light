@@ -228,10 +228,19 @@
       <p class="hint" id="diag">Checking Bluetooth…</p>
     </section>
     <section>
-      <h2>Probe light</h2>
-      <p class="hint" style="margin-top:0">Checks whether the light can report anything back. It only reads and listens (plus a harmless clock sync), so no settings change. Takes about 15 s.</p>
-      <div class="row" style="margin-top:8px"><button id="btnProbe">Probe light</button><button id="btnProbeCopy" class="hidden">Copy results</button></div>
-      <pre id="probeOut" class="hidden" style="white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#020a13;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0 0;color:#9fc3e6;max-height:320px;overflow:auto"></pre>
+      <h2>Can the light talk back? (Probe)</h2>
+      <p class="hint" style="margin-top:0">As far as we know, this light only <b>receives</b> commands. It never tells the app what it's doing, so the app shows the last thing it <i>sent</i>, not what the light is actually showing (for example, where it is in the day/night cycle).</p>
+      <p class="hint">The probe tests whether that's really true for your light:</p>
+      <ol class="hint probe-steps" id="probeSteps">
+        <li data-step="1">Connects and lists what the light offers over Bluetooth.</li>
+        <li data-step="2">Tries to read every value it can, and starts listening for anything the light sends.</li>
+        <li data-step="3">Sends a clock sync (sets the light's clock to your phone's time, nothing else) and listens for 10 s for a reply.</li>
+      </ol>
+      <p class="hint"><b>Safe:</b> it doesn't change your colours, schedule or mode. Any running effect on this page stops. Takes about 15 s.</p>
+      <div class="row" style="margin-top:8px"><button id="btnProbe">Run probe</button><button id="btnProbeCopy" class="hidden">Copy details</button></div>
+      <div id="probeResult" class="hidden probe-result"></div>
+      <details id="probeDetails" class="hidden" style="margin-top:8px"><summary class="hint">Technical details</summary>
+      <pre id="probeOut" style="white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#020a13;border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0 0;color:#9fc3e6;max-height:320px;overflow:auto"></pre></details>
     </section>
     <section>
       <details id="colourCheck">

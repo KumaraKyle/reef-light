@@ -203,8 +203,10 @@ async function run() {
 /* Read-only probe: lists every service/characteristic the browser lets us see,
    reads whatever is readable, listens for notifications, sends a harmless clock
    sync and reports anything the light sends back. Changes no settings. */
-export async function probe(out, listenMs = 10000) {
+export async function probe(out, listenMs = 10000, step = () => {}) {
   const line = t => { out(t); log("probe: " + t); };
+  const stats = { services: 0, readable: 0, readData: 0, listenable: 0, received: 0 };
+  step(1);
   await ensureConnected();
   const server = device.gatt;
   let services = [];
@@ -214,6 +216,8 @@ export async function probe(out, listenMs = 10000) {
     for (const s of [SVC_FFF0, SVC_FFE0]) { try { services.push(await server.getPrimaryService(s)); } catch (_) {} }
   }
   line(`Device: ${device.name || "(no name)"} · ${services.length} service(s) visible`);
+  stats.services = services.length;
+  step(2);
   const listening = [];
   let received = 0;
   for (const svc of services) {
@@ -225,12 +229,14 @@ export async function probe(out, listenMs = 10000) {
       const props = ["read", "write", "writeWithoutResponse", "notify", "indicate"].filter(k => p[k]).join(", ");
       line(`  Char ${c.uuid.slice(4, 8)}  [${props || "no properties"}]`);
       if (p.read) {
+        stats.readable++;
         try {
           const v = await c.readValue();
           const bytes = new Uint8Array(v.buffer);
           const nonZero = bytes.some(b => b !== 0);
           const text = String.fromCharCode(...bytes).replace(/[^\x20-\x7e]/g, ".");
           line(`    read ${bytes.length} bytes${nonZero ? "" : " (all zero)"}: ${toHex(bytes.slice(0, 32))}${bytes.length > 32 ? " …" : ""}`);
+          if (nonZero) stats.readData++;
           if (nonZero) line(`    as text: "${text.slice(0, 40)}"`);
         } catch (e) { line(`    read failed: ${e.name}: ${e.message}`); }
       }
@@ -239,18 +245,20 @@ export async function probe(out, listenMs = 10000) {
           const handler = ev => { received++; line(`    ◀ ${c.uuid.slice(4, 8)} sent: ${toHex(new Uint8Array(ev.target.value.buffer))}`); };
           c.addEventListener("characteristicvaluechanged", handler);
           await c.startNotifications();
-          listening.push([c, handler]);
+          listening.push([c, handler]); stats.listenable++;
           line(`    listening for notifications`);
         } catch (e) { line(`    couldn't listen: ${e.name}: ${e.message}`); }
       }
     }
   }
+  step(3);
   line(`Sending clock sync (harmless), then listening ${listenMs / 1000} s…`);
   enqueue(P.clock()); enqueue(P.afterClock());
   await new Promise(r => setTimeout(r, listenMs));
   for (const [c, h] of listening) { try { await c.stopNotifications(); } catch (_) {} c.removeEventListener("characteristicvaluechanged", h); }
-  line(received ? `Done: the light sent ${received} message(s). Copy this and send it over!` : "Done: the light sent nothing back.");
-  return received;
+  line(received ? `Done: the light sent ${received} message(s).` : "Done: the light sent nothing back.");
+  stats.received = received;
+  return stats;
 }
 
 /* Send a list of frames in order; resolves true when all were written. */
