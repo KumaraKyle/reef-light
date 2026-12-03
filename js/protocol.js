@@ -43,6 +43,17 @@ export const scale = (pcts, f) => pcts.map(p => clampPct(p * f));
 export const blend = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
 export const zeros = () => new Array(N).fill(0);
 
+/* Channel map: logical channel i (the names above) is sent in byte position
+   map[i]. Identity by default; changed by the colour check if the light's
+   LEDs turn out to be in a different order. */
+let channelMap = [...Array(N).keys()];
+export function setChannelMap(map) {
+  channelMap = (Array.isArray(map) && map.length === N && new Set(map).size === N) ? map.slice() : [...Array(N).keys()];
+}
+export const getChannelMap = () => channelMap.slice();
+const toPhysical = logical => { const out = new Array(N).fill(0); logical.forEach((v, i) => { out[channelMap[i]] = v; }); return out; };
+const encode = pcts => toPhysical(capPower(pcts)).map(level);
+
 const hm = min => [bcd(Math.floor(min / 60)), bcd(min % 60)];
 const slotByte = n => 0xF0 + n;   // slots 1-12 -> F1..F9, FA, FB, FC
 
@@ -51,7 +62,9 @@ export const P = {
   afterClock()   { return frame(0xF9); },
   simpleMode()   { return frame(0xFD, 0xF1); },
   advancedMode() { return frame(0xFD, 0xF2); },
-  levels(pcts)   { return frame(0xFB, 0xFD, ...capPower(pcts).map(level)); },
+  levels(pcts)   { return frame(0xFB, 0xFD, ...encode(pcts)); },
+  /* Light one byte position directly, ignoring the channel map (for the colour check). */
+  physicalOnly(pos, pct) { const b = new Array(N).fill(0); b[pos] = level(pct); return frame(0xFB, 0xFD, ...b); },
   effect(code)   { return frame(parseInt(code.slice(0, 2), 16), parseInt(code.slice(2, 4), 16)); },
   fan(pct)       { return frame(0xFC, Math.round(clampPct(pct) / 100 * 235)); },
   /* Simple-mode on/off window: FE FD sh sm eh em type 0r (minutes; 1440 = 24:00) */
@@ -60,7 +73,7 @@ export const P = {
   },
   /* Timeline ("advanced") mode: up to 12 slots, each a window plus 10 levels */
   slotWindow(n, startMin, endMin) { return frame(0xFE, slotByte(n), ...hm(startMin), ...hm(endMin)); },
-  slotLevels(n, pcts)             { return frame(0xFB, slotByte(n), ...capPower(pcts).map(level)); },
+  slotLevels(n, pcts)             { return frame(0xFB, slotByte(n), ...encode(pcts)); },
   slotClearWindow(n)              { return frame(0xFE, slotByte(n), 0, 0, 0, 0); },
   slotClearLevels(n)              { return frame(0xFB, slotByte(n), ...zeros()); },
 };

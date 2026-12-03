@@ -1,4 +1,4 @@
-import { CHANNELS, N, P, power, capPower, scale, clampPct, frame, MAX_SLOTS } from "./protocol.js";
+import { CHANNELS, N, P, power, capPower, scale, clampPct, frame, MAX_SLOTS, setChannelMap, getChannelMap } from "./protocol.js";
 import { ble, connect, disconnect, enqueue, clearQueue, sendAll, explain, probe } from "./ble.js";
 import { PRESET_GROUPS, ALL_PRESETS, presetLevels } from "./presets.js";
 import { TEMPLATES, makeDay, toSlots, uploadFrames, levelsAt, stepAt, toMin, fmtMin, sunTimes, moonPhase, drawGraph, sortedSteps } from "./schedule.js";
@@ -11,6 +11,8 @@ const state = load();
 let saveTimer = null;
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveState(state), 150); };
 ble.gap = state.gap;
+ble.keepAlive = state.keepAlive;
+setChannelMap(state.channelMap);
 
 /* ===================== Messages, log, status ===================== */
 const logEl = $("log");
@@ -40,7 +42,8 @@ ble.onFamily = code => {
   $("family").value = code + (code === "5748" ? " (reef, supported)" : " (not 5748!)");
   if (code !== "5748") msg("err", `This light reports family ${code}`, "This page is written for family 5748, so some commands may not match.");
 };
-ble.onDisconnect = () => { sessionWindow = null; if (engine.running) engine.stop(false); };
+// The light keeps its mode and on/off window across Bluetooth drops, so don't resend them on reconnect.
+ble.onDisconnect = () => { if (engine.running) engine.stop(false); };
 
 /* ===================== Light mode ===================== */
 let sessionWindow = null;   // which on/off window we've sent this connection
@@ -100,11 +103,11 @@ function refresh() {
 // Same order as the official app: colours, then on/off window, then manual mode.
 function sendLevels(levels, allDay = false) { enqueue(P.levels(levels), "levels"); ensureManual(allDay); }
 const sendColours = () => sendLevels(outputLevels());
-let liveTimer = null;
+// Send straight away while dragging; the queue keeps only the newest colours,
+// so the light gets an update every "gap" ms instead of waiting for the finger to stop.
 function liveSend() {
   if (!state.live || !ble.device) return;
-  clearTimeout(liveTimer);
-  liveTimer = setTimeout(sendColours, 120);
+  sendColours();
 }
 function applyLevels(levels, name = null) {
   if (engine.running) engine.stop(false);
@@ -462,8 +465,73 @@ $("btnConnect").onclick = async () => {
 };
 $("btnDisconnect").onclick = () => { if (engine.running) engine.stop(false); disconnect(); };
 $("btnClock").onclick = () => { enqueue(P.clock(), "clock"); enqueue(P.afterClock(), "afterClock"); };
-$("gap").value = state.gap;
-$("gap").onchange = e => { state.gap = ble.gap = Math.max(100, +e.target.value || 500); save(); renderSchedule(); };
+function setGap(v) {
+  state.gap = ble.gap = Math.max(100, +v || 500); save();
+  $("gap").value = state.gap;
+  $("speed").value = [500, 250, 150].includes(state.gap) ? String(state.gap) : "";
+  renderSchedule();
+}
+setGap(state.gap);
+$("gap").onchange = e => setGap(e.target.value);
+$("speed").onchange = e => { setGap(e.target.value); msg("ok", `Speed: one command every ${state.gap} ms`); };
+$("keepAlive").checked = state.keepAlive;
+$("keepAlive").onchange = e => { state.keepAlive = ble.keepAlive = e.target.checked; save(); };
+
+/* ===================== Colour / channel-order check ===================== */
+// Light one byte position at a time. The user says which colour they actually see,
+// and we remember that colour lives at that position.
+let checkTimer = null;
+function showPosition(pos) {
+  if (!ble.device) { msg("err", "Connect to the light first"); return false; }
+  if (engine.running) engine.stop(false);
+  enqueue(P.physicalOnly(pos, 40), "levels"); ensureManual(true);
+  document.querySelectorAll("#chCheck .chk").forEach((r, i) => r.classList.toggle("on", i === pos));
+  return true;
+}
+function renderCheck() {
+  const map = getChannelMap();                       // map[logical] = position
+  const seenAt = new Array(N); map.forEach((pos, l) => { seenAt[pos] = l; });
+  $("chCheck").innerHTML = seenAt.map((l, pos) => `
+    <div class="item chk" data-pos="${pos}">
+      <button class="small" data-show="${pos}">Light #${pos + 1}</button>
+      <span class="grow">I see:</span>
+      <select data-pos="${pos}">${CHANNELS.map((c, i) => `<option value="${i}"${i === l ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+    </div>`).join("");
+}
+$("chCheck").onclick = e => { const b = e.target.closest("[data-show]"); if (b) { clearInterval(checkTimer); showPosition(+b.dataset.show); } };
+$("chCheck").onchange = e => {
+  const sel = e.target.closest("select[data-pos]"); if (!sel) return;
+  const pos = +sel.dataset.pos, newL = +sel.value;
+  const map = getChannelMap();
+  const oldL = map.findIndex(p => p === pos), otherPos = map[newL];
+  map[newL] = pos; map[oldL] = otherPos;              // swap so every colour keeps one position
+  setChannelMap(map); state.channelMap = getChannelMap(); save();
+  renderCheck(); showPosition(pos);
+  log(`Channel map: ${state.channelMap.join(",")}`);
+};
+$("btnCheckAll").onclick = () => {
+  clearInterval(checkTimer);
+  let pos = 0;
+  const step = () => {
+    if (pos >= N) { clearInterval(checkTimer); msg("ok", "Check finished. Fix any that didn't match."); return; }
+    if (!showPosition(pos)) { clearInterval(checkTimer); return; }
+    msg("busy", `Showing LED position #${pos + 1}`, `Expected: ${CHANNELS[getChannelMap().indexOf(pos)].name}`);
+    pos++;
+  };
+  step(); checkTimer = setInterval(step, 3000);
+};
+$("btnCheckDone").onclick = () => {
+  clearInterval(checkTimer);
+  document.querySelectorAll("#chCheck .chk").forEach(r => r.classList.remove("on"));
+  msg("", "");
+  if (ble.device) sendColours();
+};
+$("btnMapReset").onclick = () => {
+  setChannelMap(null); state.channelMap = getChannelMap(); save(); renderCheck();
+  if (ble.device) sendColours();
+  msg("ok", "Channel order reset to default");
+};
+renderCheck();
 
 let testTimer = null;
 $("btnTest").onclick = () => {

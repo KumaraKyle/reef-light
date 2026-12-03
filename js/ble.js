@@ -145,8 +145,22 @@ export function disconnect() {
   ble.onStatus("off", "Disconnected");
 }
 
+/* Keep-alive: if nothing has been sent for a while, resend the clock (harmless)
+   so the Bluetooth link doesn't go idle and drop. A dropped link means the next
+   change has to reconnect first, which takes seconds. */
+let lastWrite = 0;
+ble.keepAlive = true;
+setInterval(() => {
+  if (!ble.keepAlive || !ble.connected || queue.length || running) return;
+  if (document.visibilityState !== "visible") return;
+  if (Date.now() - lastWrite > 12000) enqueue(P.clock(), "clock");
+}, 4000);
+
 async function writeFrame(bytes) {
+  const wasConnected = ble.connected, t0 = performance.now();
   const c = await ensureConnected();
+  if (!wasConnected) log(`Reconnected in ${Math.round(performance.now() - t0)} ms`);
+  lastWrite = Date.now();
   if (c.properties.writeWithoutResponse && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(bytes);
   else if (c.writeValueWithResponse) await c.writeValueWithResponse(bytes);
   else await c.writeValue(bytes);

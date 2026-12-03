@@ -130,3 +130,8 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
 #log { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: #020a13; border: 1px solid var(--line);
   border-radius: 10px; padding: 8px; height: 180px; overflow: auto; white-space: pre-wrap; margin-top: 10px; color: #9fc3e6; }
+.chk > button:first-child { flex: 0 0 auto; min-width: 92px; }
+.chk .grow { flex: 1; color: var(--muted, #9aa); font-size: 13px; text-align: right; }
+.chk select { flex: 0 0 140px; }
+.chk.on { outline: 2px solid #4cc9f0; border-radius: 8px; }
+#colourCheck summary { cursor: pointer; font-weight: 600; }

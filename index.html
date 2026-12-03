@@ -36,6 +36,33 @@
     </section>
 
     <section>
+      <h2>Response</h2>
+      <div class="row">
+        <label class="field">Speed
+          <select id="speed">
+            <option value="500">Safe (like the official app)</option>
+            <option value="250">Fast</option>
+            <option value="150">Fastest</option>
+          </select></label>
+      </div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="keepAlive"> Stay connected (stops the light dropping the link when idle)</label>
+      <p class="hint">If the light starts missing changes, go back to Safe.</p>
+    </section>
+
+    <section>
+      <details id="colourCheck">
+        <summary>Colours look wrong or all blue? Check the channel order</summary>
+        <p class="hint">Tap a channel: only that LED position lights up at 40%. If the colour you see doesn't match the name, pick what you actually see. The page then sends that colour to the right position from now on.</p>
+        <div id="chCheck" class="list" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnCheckAll">Step through all (3 s each)</button>
+          <button id="btnCheckDone">Done, back to my colours</button>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="small danger" id="btnMapReset">Reset to default order</button></div>
+      </details>
+    </section>
+
+    <section>
       <h2>Quick</h2>
       <div class="row">
         <button id="btnOn">On</button>
