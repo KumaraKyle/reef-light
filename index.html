@@ -292,7 +292,10 @@ function log(msg) {
 }
 
 /* ===== Bluetooth ===== */
-const SERVICE_PAIRS = [[0xfff0, 0xfff2], [0xffe0, 0xffe1], [0xffe0, 0xffe3]];
+// Full 128-bit UUID strings: some browsers (e.g. Bluefy) may not accept 16-bit numbers.
+const uuid16 = n => `0000${n.toString(16).padStart(4, "0")}-0000-1000-8000-00805f9b34fb`;
+const SVC_FFF0 = uuid16(0xfff0), SVC_FFE0 = uuid16(0xffe0);
+const SERVICE_PAIRS = [[0xfff0, 0xfff2], [0xffe0, 0xffe1], [0xffe0, 0xffe3]].map(([s, c]) => [uuid16(s), uuid16(c)]);
 let device = null, ch = null, connecting = null;
 const dot = document.getElementById("dot"), statusText = document.getElementById("statusText");
 function setStatus(kind, text) {
@@ -311,7 +314,19 @@ function msg(kind, text, detail = "") {
   log((kind === "err" ? "✗ " : "") + text + (detail ? " — " + detail : ""));
 }
 function explain(e) {
-  const m = (e && (e.message || String(e))) || "Unknown error";
+  if (e && e.name === "Refused") {
+    return ["Bluefy refused connection method " + e.method,
+      `It returned code ${JSON.stringify(e.raw)} (${typeof e.raw}). Tap the button again to try method ${e.nextMethod}.`];
+  }
+  if (!(e instanceof Error)) {
+    return ["Something went wrong", `Raw error: ${JSON.stringify(e)} (${typeof e})`];
+  }
+  const m = e.message || String(e);
+  const tail = e.method ? ` [method ${e.method}; next tap tries method ${e.nextMethod}]` : "";
+  const r = explainKnown(e, m);
+  return [r[0], r[1] + tail];
+}
+function explainKnown(e, m) {
   switch (e && e.name) {
     case "NotFoundError":
       return /cancel/i.test(m) ? ["No light chosen", "The picker was closed. Tap Connect and choose the light."]
@@ -324,22 +339,37 @@ function explain(e) {
   }
 }
 
+/* Different browsers accept different requestDevice options (Bluefy is stricter
+   than Chrome), so we have several ways to ask. Each tap of Connect uses one; if
+   it's refused, the next tap tries the next one. The one that works is remembered. */
+const PICK_METHODS = [
+  { label: "light's service only",  opts: () => ({ filters: [{ services: [SVC_FFF0] }], optionalServices: [SVC_FFE0] }) },
+  { label: "all devices + services", opts: () => ({ acceptAllDevices: true, optionalServices: [SVC_FFF0, SVC_FFE0] }) },
+  { label: "names starting with B", opts: () => ({ filters: [{ namePrefix: "B" }], optionalServices: [SVC_FFF0, SVC_FFE0] }) },
+  { label: "all devices, plain",    opts: () => ({ acceptAllDevices: true }) },
+];
+let pickMethod = +(localStorage.getItem("reefLight.pickMethod") || 0) % PICK_METHODS.length;
+
 async function pickDevice() {
-  const optionalServices = [0xfff0, 0xffe0];
-  const showAll = document.getElementById("showAll").checked;
-  const filtered = { filters: [{ services: [0xfff0] }, { namePrefix: "B" }], optionalServices };
-  const all = { acceptAllDevices: true, optionalServices };
-  msg("busy", "Opening the Bluetooth picker…", "Choose your light from the list (its name usually starts with \"B\").");
+  if (document.getElementById("showAll").checked && pickMethod === 0) pickMethod = 1;
+  const m = PICK_METHODS[pickMethod];
+  msg("busy", "Opening the Bluetooth picker…",
+      `Method ${pickMethod + 1} of ${PICK_METHODS.length} (${m.label}). Choose your light; its name usually starts with "B".`);
   const slow = setTimeout(() => msg("busy", "Still waiting for the picker…",
     "If no list appeared, check Bluetooth is on and Bluefy is allowed to use it (iPhone Settings → Bluefy)."), 8000);
   try {
-    try {
-      device = await navigator.bluetooth.requestDevice(showAll ? all : filtered);
-    } catch (e) {
-      if (e.name !== "TypeError" || showAll) throw e;
-      log("Filtered picker not supported (" + e.message + "), showing all devices");
-      device = await navigator.bluetooth.requestDevice(all);
+    log(`requestDevice method ${pickMethod + 1}: ${JSON.stringify(m.opts())}`);
+    device = await navigator.bluetooth.requestDevice(m.opts());
+    localStorage.setItem("reefLight.pickMethod", pickMethod);   // remember what works
+  } catch (e) {
+    const cancelled = e && e.name === "NotFoundError" && /cancel/i.test(e.message || "");
+    if (!cancelled) {                                           // refused: next tap tries the next method
+      e = (e instanceof Error) ? e : Object.assign(new Error(String(e)), { name: "Refused", raw: e });
+      e.method = pickMethod + 1;
+      pickMethod = (pickMethod + 1) % PICK_METHODS.length;
+      e.nextMethod = pickMethod + 1;
     }
+    throw e;
   } finally { clearTimeout(slow); }
   device.addEventListener("gattserverdisconnected", () => {
     ch = null; setStatus("off", "Disconnected");
@@ -383,7 +413,7 @@ async function ensureConnected() {
       try {
         const svc = await server.getPrimaryService(s);
         ch = await svc.getCharacteristic(c);
-        log(`Using service ${s.toString(16)} / characteristic ${c.toString(16)}`);
+        log(`Using service ${s.slice(4, 8)} / characteristic ${c.slice(4, 8)}`);
         break;
       } catch (_) { /* try next */ }
     }
@@ -559,7 +589,9 @@ $("btnConnect").onclick = async () => {
     setStatus("off", "Not connected");
     if (e.name === "WrongDevice" && device?.gatt.connected) device.gatt.disconnect();
   } finally {
-    btn.disabled = false; btn.textContent = device?.gatt.connected ? "Reconnect / choose another" : "Connect";
+    btn.disabled = false;
+    btn.textContent = device?.gatt.connected ? "Reconnect / choose another"
+      : pickMethod > 0 && !device ? `Connect (try method ${pickMethod + 1})` : "Connect";
   }
 };
 $("btnDisconnect").onclick = () => {
